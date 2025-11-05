@@ -54,7 +54,28 @@ const projectEvidenceSchema = new mongoose.Schema({
   },
   mediaUrl: {
     type: String,
-    required: true
+    required: false
+  },
+  googleDriveFiles: {
+    type: [{
+      mediaUrl: {
+        type: String,
+        required: true
+      },
+      googleDriveUrl: {
+        type: String,
+        required: true
+      },
+      googleDriveFileId: {
+        type: String,
+        required: true
+      },
+      fileType: {
+        type: String,
+        required: true
+      }
+    }],
+    default: []
   },
   cloudinaryData: {
     public_id: {
@@ -94,6 +115,12 @@ const projectEvidenceSchema = new mongoose.Schema({
     }
   },
   thumbnailUrl: {
+    type: String
+  },
+  googleDriveUrl: {
+    type: String
+  },
+  googleDriveFileId: {
     type: String
   },
   student: {

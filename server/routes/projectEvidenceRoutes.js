@@ -8,13 +8,7 @@ import {
   addTeacherFeedback,
   getProjectEvidenceFeedback,
   migrateTeacherFeedback,
-  toggleProjectEvidenceStatus,
-  uploadToCloudinary,
-  getCloudinaryInfo,
-  getOptimizedUrl,
-  testCloudinary,
-  testFileUpload,
-  upload
+  toggleProjectEvidenceStatus
 } from '../controllers/projectEvidenceController.js';
 
 const router = express.Router();
@@ -25,8 +19,8 @@ router.get('/', getProjectEvidences);
 // GET /api/project-evidences/:id - Get single project evidence
 router.get('/:id', getProjectEvidence);
 
-// POST /api/project-evidences - Create new project evidence
-router.post('/', upload.single('media'), createProjectEvidence);
+// POST /api/project-evidences - Create new project evidence (accepts JSON with Google Drive URL)
+router.post('/', createProjectEvidence);
 
 // PUT /api/project-evidences/:id - Update project evidence
 router.put('/:id', updateProjectEvidence);
@@ -46,19 +40,6 @@ router.patch('/:id/toggle-status', toggleProjectEvidenceStatus);
 // POST /api/project-evidences/migrate-feedback - Migrate old teacherFeedback format to new array format
 router.post('/migrate-feedback', migrateTeacherFeedback);
 
-// POST /api/project-evidences/:id/upload-to-cloudinary - Upload existing project evidence to Cloudinary
-router.post('/:id/upload-to-cloudinary', uploadToCloudinary);
-
-// GET /api/project-evidences/:id/cloudinary-info - Get Cloudinary file information
-router.get('/:id/cloudinary-info', getCloudinaryInfo);
-
-// GET /api/project-evidences/:id/optimized-url - Get optimized URL for Cloudinary file
-router.get('/:id/optimized-url', getOptimizedUrl);
-
-// GET /api/project-evidences/test/cloudinary - Test Cloudinary connection
-router.get('/test/cloudinary', testCloudinary);
-
-// POST /api/project-evidences/test/upload - Test file upload with Cloudinary
-router.post('/test/upload', upload.single('media'), testFileUpload);
+// Cloudinary-related routes removed
 
 export default router;

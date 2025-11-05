@@ -1,4 +1,6 @@
 import Certificate from "../models/Certificate.js";
+import fs from "fs";
+import path from "path";
 
 /**
  * @desc Create new certificate
@@ -196,6 +198,14 @@ export const getCertificateById = async (req, res) => {
       return res.status(404).json({ message: "Certificate not found" });
     }
 
+    // Check if file exists
+    if (certificate.certificateFile && certificate.certificateFile.filename) {
+      const filePath = path.join('uploads', 'certificates', certificate.certificateFile.filename);
+      certificate.fileExists = fs.existsSync(filePath);
+    } else {
+      certificate.fileExists = false;
+    }
+
     res.status(200).json(certificate);
 
   } catch (error) {
@@ -252,6 +262,22 @@ export const updateCertificate = async (req, res) => {
 
     // Handle file upload if present
     if (req.file) {
+      // Get the existing certificate to delete old file
+      const existingCertificate = await Certificate.findById(id);
+      
+      if (existingCertificate && existingCertificate.certificateFile && existingCertificate.certificateFile.filename) {
+        const oldFilePath = path.join('uploads', 'certificates', existingCertificate.certificateFile.filename);
+        
+        try {
+          if (fs.existsSync(oldFilePath)) {
+            fs.unlinkSync(oldFilePath);
+            console.log(`Old file deleted: ${oldFilePath}`);
+          }
+        } catch (fileError) {
+          console.error(`Error deleting old file ${oldFilePath}:`, fileError);
+        }
+      }
+
       const file = req.file;
       updateData.certificateFile = {
         filename: file.filename,
@@ -300,11 +326,33 @@ export const deleteCertificate = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const certificate = await Certificate.findByIdAndDelete(id);
+    // First, get the certificate to access file information
+    const certificate = await Certificate.findById(id);
 
     if (!certificate) {
       return res.status(404).json({ message: "Certificate not found" });
     }
+
+    // Delete the file from filesystem if it exists
+    if (certificate.certificateFile && certificate.certificateFile.filename) {
+      const filePath = path.join('uploads', 'certificates', certificate.certificateFile.filename);
+      
+      try {
+        // Check if file exists before attempting to delete
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+          console.log(`File deleted: ${filePath}`);
+        } else {
+          console.log(`File not found (already deleted): ${filePath}`);
+        }
+      } catch (fileError) {
+        console.error(`Error deleting file ${filePath}:`, fileError);
+        // Continue with database deletion even if file deletion fails
+      }
+    }
+
+    // Delete the certificate from database
+    await Certificate.findByIdAndDelete(id);
 
     res.status(200).json({
       message: "Certificate deleted successfully"
@@ -359,6 +407,49 @@ export const verifyCertificate = async (req, res) => {
     console.error("Error verifying certificate:", error);
     res.status(500).json({
       message: "Error verifying certificate",
+      error: error.message
+    });
+  }
+};
+
+/**
+ * @desc Clean up orphaned certificate records (certificates with missing files)
+ * @route POST /api/certificates/cleanup
+ */
+export const cleanupOrphanedCertificates = async (req, res) => {
+  try {
+    const certificates = await Certificate.find({});
+    let cleanedCount = 0;
+    const orphanedCertificates = [];
+
+    for (const certificate of certificates) {
+      if (certificate.certificateFile && certificate.certificateFile.filename) {
+        const filePath = path.join('uploads', 'certificates', certificate.certificateFile.filename);
+        
+        if (!fs.existsSync(filePath)) {
+          orphanedCertificates.push({
+            id: certificate._id,
+            filename: certificate.certificateFile.filename,
+            certificateName: certificate.certificateName
+          });
+          
+          // Delete the orphaned record
+          await Certificate.findByIdAndDelete(certificate._id);
+          cleanedCount++;
+        }
+      }
+    }
+
+    res.status(200).json({
+      message: `Cleanup completed. Removed ${cleanedCount} orphaned certificate records.`,
+      cleanedCount,
+      orphanedCertificates
+    });
+
+  } catch (error) {
+    console.error("Error cleaning up orphaned certificates:", error);
+    res.status(500).json({
+      message: "Error cleaning up orphaned certificates",
       error: error.message
     });
   }

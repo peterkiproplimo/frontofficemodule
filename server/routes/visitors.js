@@ -6,6 +6,7 @@ import {
   checkOutVisitor,
   getVisitors,
   getVisitorById,
+  updateVisitor,
   getVisitorReport,
   checkOverstayedVisitors,
   getVisitorDurationAnalytics,
@@ -23,6 +24,7 @@ router.patch('/:id/checkin', checkInVisitor);
 router.put('/:id/checkout', checkOutVisitor);
 router.get('/', getVisitors);
 router.get('/:id', getVisitorById);
+router.put('/:id', updateVisitor);
 
 // Reports and analytics
 router.get('/reports/visitors', getVisitorReport);

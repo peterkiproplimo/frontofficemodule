@@ -1,9 +1,8 @@
 import ProjectEvidence from '../models/ProjectEvidence.js';
-import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import mongoose from 'mongoose';
-import cloudinaryService from '../utils/cloudinaryService.js';
+// Cloudinary removed - only Google Drive URLs will be stored
 
 // Migration function to convert old teacherFeedback format to new array format
 export const migrateTeacherFeedback = async (req, res) => {
@@ -55,36 +54,7 @@ export const migrateTeacherFeedback = async (req, res) => {
   }
 };
 
-// Configure multer for file uploads
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const uploadDir = 'uploads/project-evidences';
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-    cb(null, uploadDir);
-  },
-  filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
-  }
-});
-
-const fileFilter = (req, file, cb) => {
-  if (file.mimetype.startsWith('image/') || file.mimetype.startsWith('video/')) {
-    cb(null, true);
-  } else {
-    cb(new Error('Only image and video files are allowed'), false);
-  }
-};
-
-export const upload = multer({
-  storage: storage,
-  fileFilter: fileFilter,
-  limits: {
-    fileSize: 50 * 1024 * 1024 // 50MB limit
-  }
-});
+// Multer and local uploads removed - backend only accepts Google Drive URLs via JSON
 
 // Get all project evidences with filtering and pagination
 export const getProjectEvidences = async (req, res) => {
@@ -272,15 +242,24 @@ export const createProjectEvidence = async (req, res) => {
       student,
       studentName,
       studentId,
-      uploadToCloudinary = true  // Default to true for Cloudinary upload
+      files  // Array of Google Drive files: [{ mediaUrl, googleDriveUrl, googleDriveFileId }, ...]
     } = req.body;
 
     // Map learningArea to subject for backward compatibility
     const subjectId = subject || learningArea;
 
     // Check if required fields are present
-    if (!req.file) {
-      return res.status(400).json({ message: 'Media file is required' });
+    if (!files || !Array.isArray(files) || files.length === 0) {
+      return res.status(400).json({ message: 'At least one Google Drive file is required in the files array' });
+    }
+
+    // Validate files array structure
+    for (const file of files) {
+      if (!file.mediaUrl || !file.googleDriveUrl || !file.googleDriveFileId || !file.fileType) {
+        return res.status(400).json({ 
+          message: 'Each file must have mediaUrl, googleDriveUrl, googleDriveFileId, and fileType' 
+        });
+      }
     }
 
     if (!student) {
@@ -324,66 +303,11 @@ export const createProjectEvidence = async (req, res) => {
     
     console.log('Using frontend student data:', studentData);
     
-    let mediaUrl = `/uploads/project-evidences/${req.file.filename}`;
-    let cloudinaryData = null;
-
-    // Debug logging
-    console.log('Upload to Cloudinary:', uploadToCloudinary);
-    console.log('Upload to Cloudinary type:', typeof uploadToCloudinary);
-    console.log('Request body keys:', Object.keys(req.body));
-
-    // Upload to Cloudinary if requested (default to true)
-    if (uploadToCloudinary === 'true' || uploadToCloudinary === true || uploadToCloudinary === undefined) {
-      console.log('Starting Cloudinary upload...');
-      try {
-        const filePath = path.join(process.cwd(), 'uploads/project-evidences', req.file.filename);
-        console.log('File path:', filePath);
-        console.log('File exists:', fs.existsSync(filePath));
-        
-        const projectData = {
-          title,
-          description,
-          caption,
-          reflection,
-          subject: subjectData,
-          competency: competencyData,
-          pci,
-          evidenceType,
-          student: studentData
-        };
-
-        // console.log('Project data:', projectData);
-        const uploadResult = await cloudinaryService.uploadProjectEvidence(filePath, projectData);
-        // console.log('Upload result:', uploadResult);
-        
-        if (uploadResult.success) {
-          cloudinaryData = {
-            public_id: uploadResult.public_id,
-            secure_url: uploadResult.secure_url,
-            url: uploadResult.url,
-            format: uploadResult.format,
-            width: uploadResult.width,
-            height: uploadResult.height,
-            bytes: uploadResult.bytes,
-            folder: uploadResult.folder,
-            folderStructure: uploadResult.folderStructure
-          };
-          
-          // Update mediaUrl to use Cloudinary URL
-          mediaUrl = uploadResult.secure_url;
-          
-          console.log(`Project evidence uploaded to Cloudinary successfully: ${uploadResult.public_id}`);
-        } else {
-          console.error('Failed to upload to Cloudinary:', uploadResult.error);
-          // Continue with local storage even if Cloudinary upload fails
-        }
-      } catch (cloudinaryError) {
-        console.error('Cloudinary upload error:', cloudinaryError);
-        // Continue with local storage even if Cloudinary upload fails
-      }
-    } else {
-      console.log('Cloudinary upload not requested, using local storage only');
-    }
+    // Use first file's URL as mediaUrl for backward compatibility
+    const mediaUrl = files[0].mediaUrl;
+    // Keep first file's data in old fields for backward compatibility
+    const googleDriveUrl = files[0].googleDriveUrl;
+    const googleDriveFileId = files[0].googleDriveFileId;
 
     const projectEvidence = new ProjectEvidence({
       title,
@@ -395,7 +319,9 @@ export const createProjectEvidence = async (req, res) => {
       pci,
       evidenceType,
       mediaUrl,
-      cloudinaryData,
+      googleDriveFiles: files,  // Store all files in array
+      googleDriveUrl,  // Keep first file for backward compatibility
+      googleDriveFileId,  // Keep first file for backward compatibility
       student: student,
       studentName: studentName,
       studentId: studentId,
@@ -412,7 +338,7 @@ export const createProjectEvidence = async (req, res) => {
 
     res.status(201).json({
       ...projectEvidence.toObject(),
-      message: cloudinaryData ? 'Project evidence created and uploaded to Cloudinary successfully' : 'Project evidence created successfully'
+      message: 'Project evidence created successfully'
     });
   } catch (error) {
     console.error('Error creating project evidence:', error);
@@ -456,28 +382,7 @@ export const deleteProjectEvidence = async (req, res) => {
       return res.status(404).json({ message: 'Project evidence not found' });
     }
 
-    // Delete the associated file from local storage
-    if (projectEvidence.mediaUrl) {
-      const filePath = path.join(process.cwd(), projectEvidence.mediaUrl);
-      if (fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath);
-      }
-    }
-
-    // Delete from Cloudinary if it exists
-    if (projectEvidence.cloudinaryData && projectEvidence.cloudinaryData.public_id) {
-      try {
-        const deleteResult = await cloudinaryService.deleteFile(projectEvidence.cloudinaryData.public_id);
-        if (deleteResult.success) {
-          console.log(`File deleted from Cloudinary: ${projectEvidence.cloudinaryData.public_id}`);
-        } else {
-          console.error('Failed to delete from Cloudinary:', deleteResult.error);
-        }
-      } catch (cloudinaryError) {
-        console.error('Error deleting file from Cloudinary:', cloudinaryError);
-        // Continue with local deletion even if Cloudinary deletion fails
-      }
-    }
+    // No local or Cloudinary deletions necessary when only storing Google Drive URLs
 
     await ProjectEvidence.findByIdAndDelete(id);
 

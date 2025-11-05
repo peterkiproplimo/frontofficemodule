@@ -1,4 +1,5 @@
 import { v2 as cloudinary } from 'cloudinary';
+import mongoose from 'mongoose';
 import fs from 'fs';
 import path from 'path';
 import CloudinaryConfig from '../models/CloudinaryConfig.js';
@@ -6,11 +7,23 @@ import CloudinaryConfig from '../models/CloudinaryConfig.js';
 class CloudinaryService {
   constructor() {
     this.config = null;
-    this.initializeCloudinary();
+    this.isInitialized = false;
+    // Don't initialize immediately - wait for MongoDB connection
   }
 
   async initializeCloudinary() {
+    // Prevent multiple initializations
+    if (this.isInitialized) {
+      return;
+    }
+
     try {
+      // Check if MongoDB is connected
+      if (!mongoose.connection.readyState) {
+        console.log('Waiting for MongoDB connection before initializing Cloudinary...');
+        return;
+      }
+
       // Fetch configuration from database
       await this.loadConfiguration();
       
@@ -23,13 +36,13 @@ class CloudinaryService {
         
         console.log('Cloudinary service initialized successfully with database config');
         console.log('Cloud name:', this.config.cloud_name);
-        console.log('API key:', this.config.api_key);
+        this.isInitialized = true;
       } else {
         console.warn('No Cloudinary configuration found in database');
       }
     } catch (error) {
       console.error('Error initializing Cloudinary service:', error);
-      throw error;
+      // Don't throw - allow app to continue without Cloudinary
     }
   }
 
@@ -50,6 +63,12 @@ class CloudinaryService {
   }
 
   async refreshConfiguration() {
+    // Check if MongoDB is connected
+    if (!mongoose.connection.readyState) {
+      console.log('MongoDB not connected yet, skipping configuration refresh');
+      return;
+    }
+
     await this.loadConfiguration();
     if (this.config) {
       cloudinary.config({
@@ -72,6 +91,9 @@ class CloudinaryService {
       console.log('Starting uploadFile...');
       console.log('File path:', filePath);
       console.log('Options:', options);
+      
+      // Ensure initialized before upload
+      await this.initializeCloudinary();
       
       // Refresh configuration before upload
       await this.refreshConfiguration();
@@ -148,6 +170,9 @@ class CloudinaryService {
       console.log('Starting uploadProjectEvidence...');
       console.log('File path:', filePath);
       console.log('Project data:', projectData);
+      
+      // Ensure initialized before upload
+      await this.initializeCloudinary();
       
       // Refresh configuration before upload
       await this.refreshConfiguration();
@@ -251,6 +276,9 @@ class CloudinaryService {
    */
   async deleteFile(publicId, resourceType = 'image') {
     try {
+      // Ensure initialized before delete
+      await this.initializeCloudinary();
+      
       // Refresh configuration before delete
       await this.refreshConfiguration();
       

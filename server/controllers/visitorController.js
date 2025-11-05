@@ -503,6 +503,48 @@ export const getVisitorById = async (req, res) => {
 };
 
 /**
+ * @desc Update visitor by ID
+ * @route PUT /api/visitors/:id
+ * @access Public or Authenticated
+ */
+export const updateVisitor = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updateData = req.body;
+
+    // Remove fields that shouldn't be updated directly
+    delete updateData.passId;
+    delete updateData.checkInTime;
+    delete updateData.checkOutTime;
+    delete updateData.status;
+    delete updateData.actualDuration;
+    delete updateData.isOverstayed;
+    delete updateData.overstayMinutes;
+    delete updateData.alertsTriggered;
+    delete updateData.alertHistory;
+    delete updateData.lastActivityTime;
+
+    const updatedVisitor = await Visitor.findByIdAndUpdate(
+      id,
+      updateData,
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedVisitor) {
+      return res.status(404).json({ message: 'Visitor not found' });
+    }
+
+    res.json({
+      message: 'Visitor updated successfully',
+      visitor: updatedVisitor
+    });
+  } catch (error) {
+    console.error('Error updating visitor:', error);
+    res.status(500).json({ message: 'Error updating visitor', error: error.message });
+  }
+};
+
+/**
  * @desc Generate visitor report
  * @route GET /api/reports/visitors
  * @access Admin

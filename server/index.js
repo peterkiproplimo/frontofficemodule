@@ -9,6 +9,9 @@ import morgan from "morgan";
 // Import models to ensure they are registered with Mongoose
 import Certificate from "./models/Certificate.js";
 
+// Import Cloudinary service
+import cloudinaryService from "./utils/cloudinaryService.js";
+
 // Rate Limiter
 import { rateLimiter } from "./middlewares/rateLimiter.js";
 
@@ -28,6 +31,10 @@ import subjectRoutes from "./routes/subjectRoutes.js";
 import competencyRoutes from "./routes/competencyRoutes.js";
 import projectEvidenceRoutes from "./routes/projectEvidenceRoutes.js";
 import cloudinaryConfigRoutes from "./routes/cloudinaryConfigRoutes.js";
+import googleConfigRoutes from "./routes/googleConfigRoutes.js";
+import phoneCallRoutes from "./routes/phoneCalls.js";
+import portfolioSummaryRoutes from "./routes/portfolioSummary.js";
+import authRoutes from "./routes/auth.js";
 
 
 // Configuration
@@ -59,6 +66,10 @@ app.use("/subjects", subjectRoutes);
 app.use("/competencies", competencyRoutes);
 app.use("/project-evidences", projectEvidenceRoutes);
 app.use("/cloudinary-config", cloudinaryConfigRoutes);
+app.use("/google-config", googleConfigRoutes);
+app.use("/phone-calls", phoneCallRoutes);
+app.use("/portfolio-summary", portfolioSummaryRoutes);
+app.use("/auth", authRoutes);
 
 // Serve uploaded files
 app.use('/uploads', express.static('uploads'));
@@ -88,7 +99,16 @@ mongoose
     // }
   )
   .then(() => {
-    app.listen(PORT, () => console.log(`Server Port: ${PORT}`));
+    app.listen(PORT, () => {
+      console.log(`Server Port: ${PORT}`);
+      
+      // Initialize Cloudinary service after MongoDB connection
+      setTimeout(() => {
+        cloudinaryService.initializeCloudinary().catch(err => {
+          console.error('Failed to initialize Cloudinary service:', err.message);
+        });
+      }, 1000);
+    });
 
     // Only run first time when running app to insert data into mongodb
     /**

@@ -10,11 +10,13 @@ export const createReport = async (req, res) => {
       priority,
       reporterName,
       reporterContact,
+      reporterType,
+      reporterId,
       status
     } = req.body;
 
     // ===== Validate required fields =====
-    if (!subject || !description || !reporterName || !reporterContact) {
+    if (!subject || !description || !reporterName || !reporterType) {
       return res.status(400).json({ message: "Missing required fields" });
     }
 
@@ -26,6 +28,8 @@ export const createReport = async (req, res) => {
       priority,
       reporterName,
       reporterContact,
+      reporterType,
+      reporterId,
       status: 'Open', // Default status
     });
 

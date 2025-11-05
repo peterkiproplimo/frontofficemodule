@@ -24,7 +24,7 @@ const reportSchema = new mongoose.Schema(
 
     category: {
       type: String,
-      enum: ["Academic", "Administrative", "Facilities", "Behavioral", "Technical", "Other"],
+      enum: ["Academic", "Administrative", "Facilities","Service","Behavioral", "Technical", "Other"],
       default: "Other",
     },
 
@@ -48,7 +48,19 @@ const reportSchema = new mongoose.Schema(
 
     reporterContact: {
       type: String,
+      required: false,
+      trim: true,
+    },
+
+    reporterType: {
+      type: String,
+      enum: ["teacher", "student"],
       required: true,
+    },
+
+    reporterId: {
+      type: String,
+      required: false,
       trim: true,
     },
 

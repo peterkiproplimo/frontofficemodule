@@ -8,7 +8,8 @@ import {
   updateCertificate,
   deleteCertificate,
   verifyCertificate,
-  getCertificateStats
+  getCertificateStats,
+  cleanupOrphanedCertificates
 } from "../controllers/certificateController.js";
 
 // Configure multer for file uploads
@@ -100,5 +101,11 @@ router.patch("/:id/verify", verifyCertificate);
  * @desc Delete certificate
  */
 router.delete("/:id", deleteCertificate);
+
+/**
+ * @route POST /api/certificates/cleanup
+ * @desc Clean up orphaned certificate records
+ */
+router.post("/cleanup", cleanupOrphanedCertificates);
 
 export default router;

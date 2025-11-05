@@ -562,4 +562,39 @@ export const rejectApplicant = async (req, res) => {
     });
   }
 };
+
+/**
+ * @desc Delete an applicant
+ * @route DELETE /api/online-applicants/:id
+ */
+export const deleteOnlineApplicant = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Find the applicant
+    const applicant = await OnlineApplicants.findById(id);
+    if (!applicant) {
+      return res.status(404).json({ 
+        success: false,
+        message: "Applicant not found" 
+      });
+    }
+
+    // Delete the applicant
+    await OnlineApplicants.findByIdAndDelete(id);
+
+    res.status(200).json({
+      success: true,
+      message: "Applicant deleted successfully"
+    });
+
+  } catch (error) {
+    console.error("Error deleting applicant:", error);
+    res.status(500).json({
+      success: false,
+      message: "Server error",
+      error: error.message
+    });
+  }
+};
   

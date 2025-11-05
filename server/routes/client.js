@@ -7,7 +7,8 @@ import {
   getTransactions,
   getGeography,
   createEnquiry,
-  updateEnquiry
+  updateEnquiry,
+  deleteEnquiry
 } from "../controllers/client.js";
 
 const router = express.Router();
@@ -18,6 +19,7 @@ router.get("/customers", getCustomers);
 router.get("/enquiries", getEnquiries);
 router.post("/enquiries", createEnquiry);
 router.put("/enquiries/:id", updateEnquiry);
+router.delete("/enquiries/:id", deleteEnquiry);
 router.get("/transactions", getTransactions);
 router.get("/geography", getGeography);
 

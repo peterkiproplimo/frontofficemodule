@@ -8,7 +8,8 @@ import {
   getOnlineApplicantById,
   shortlistApplicant,
   confirmApplicant,
-  rejectApplicant
+  rejectApplicant,
+  deleteOnlineApplicant
 
 } from "../controllers/onlineApplicantsController.js";
 
@@ -61,5 +62,8 @@ router.get("/:id", getOnlineApplicantById);
 router.put("/:id/shortlist", shortlistApplicant);
 router.put("/:id/confirm", confirmApplicant);
 router.put("/:id/reject", rejectApplicant);
+
+// Delete applicant route
+router.delete("/:id", deleteOnlineApplicant);
 
 export default router;

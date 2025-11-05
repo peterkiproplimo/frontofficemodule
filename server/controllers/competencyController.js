@@ -77,14 +77,17 @@ export const createCompetency = async (req, res) => {
       });
     }
     
-    // Validate subject if provided
-    if (competencyData.subject) {
+    // Validate subject if provided and not empty
+    if (competencyData.subject && competencyData.subject.trim() !== '') {
       const subject = await Subject.findById(competencyData.subject);
       if (!subject) {
         return res.status(400).json({ 
           message: 'Referenced subject does not exist' 
         });
       }
+    } else {
+      // Remove subject field if empty to avoid ObjectId casting error
+      delete competencyData.subject;
     }
     
     const newCompetency = new Competency({
@@ -123,14 +126,17 @@ export const updateCompetency = async (req, res) => {
       }
     }
     
-    // Validate subject if provided
-    if (updateData.subject) {
+    // Validate subject if provided and not empty
+    if (updateData.subject && updateData.subject.trim() !== '') {
       const subject = await Subject.findById(updateData.subject);
       if (!subject) {
         return res.status(400).json({ 
           message: 'Referenced subject does not exist' 
         });
       }
+    } else {
+      // Remove subject field if empty to avoid ObjectId casting error
+      delete updateData.subject;
     }
     
     const updatedCompetency = await Competency.findByIdAndUpdate(
