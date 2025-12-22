@@ -92,16 +92,11 @@ const URL1 = "mongodb+srv://Safaribust:8R4NGbiciCMxCQX1@cluster0.yuiecha.mongodb
 // Mongoose Setup
 const PORT = process.env.PORT || 9000;
 mongoose
-  .connect(URL1
-    // {
-    //   useNewUrlParser: true,
-    //   useUnifiedTopology: true,
-    // }
-  )
+  .connect(URL1)
   .then(() => {
     app.listen(PORT, () => {
       console.log(`Server Port: ${PORT}`);
-      
+    
       // Initialize Cloudinary service after MongoDB connection
       setTimeout(() => {
         cloudinaryService.initializeCloudinary().catch(err => {
@@ -110,16 +105,5 @@ mongoose
       }, 1000);
     });
 
-    // Only run first time when running app to insert data into mongodb
-    /**
-      ***********************************************
-        User.insertMany(dataUser);
-        Product.insertMany(dataProduct);
-        ProductStat.insertMany(dataProductStat);
-        Transaction.insertMany(dataTransaction);
-        OverallStat.insertMany(dataOverallStat);
-        AffiliateStat.insertMany(dataAffiliateStat);
-      ***********************************************
-    */
   })
   .catch((error) => console.log(`${error} did not connect.`));
